@@ -54,6 +54,15 @@ im Web und als App im App Store und bei Google Play.
 - ✅ Entwürfe Datenschutzerklärung und Impressum (Platzhalter für Anschrift und E-Mail)
 - Später: Klassen mit mehreren Lehrkräften, Anmeldung per E-Mail-Link
 
+## Gebärden (DGS)
+- ✅ Bereich „Gebärden“ wie ein Sprachkurs: 9 Einheiten mit 60 Gebärden, Lernpfad, Tages-Serie und Tagesziel
+- ✅ Je Einheit: Kennenlernen (auch Zeitlupe), „Was bedeutet das?“, „Welche Gebärde?“; Sterne, Sticker, Lernstand, Konto-Abgleich
+- ✅ Gebärde neben dem Wort in den Lese-Übungen (abschaltbar)
+- ✅ Nur Videos mit kommerziell nutzbarer Lizenz (SignDict.org, CC BY-SA / CC BY), Quellen in der App und im Impressum
+- Offen: Zahlen 1–10, Fingeralphabet und Alltagsgebärden wie essen, trinken, schlafen, spielen – dafür gibt es bei
+  SignDict nur Videos mit „nicht kommerziell“ (CC BY-NC-SA, z. B. gebaerdenlernen.de, GebLex). Möglich: Nutzungsrecht
+  bei den Urhebern anfragen oder eigene Videos mit einer gehörlosen Gebärdensprachlerin aufnehmen
+
 ## Phase 6 – App-Stores (läuft)
 - ✅ Capacitor: Android- und iOS-Projekt (`de.timkipper.lernfreunde`), Icons und Startbildschirm mit dem Dino
 - ✅ App-Anpassungen: Gerätestimme als Ersatz, Android-Zurück-Taste, kein Drucken, Anmeldung für iOS

@@ -26,7 +26,7 @@ service cloud.firestore {
 
     function validKind(d) {
       return d.keys().hasOnly([
-          'name', 'face', 'subject', 'mode', 'scanMs', 'dwellMs', 'scanSpeak', 'choices', 'caps', 'laut',
+          'name', 'face', 'subject', 'mode', 'scanMs', 'dwellMs', 'scanSpeak', 'choices', 'caps', 'laut', 'gebaerden', 'signDays',
           'size', 'hc', 'calm', 'tts', 'rate', 'autoRead', 'sequential', 'letters',
           'prog', 'log', 'craft', 'stickers', 'rewarded', 'items', 'stickerInit', 'updated'])
         && d.name is string && d.name.size() <= 40

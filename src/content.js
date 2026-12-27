@@ -1,4 +1,6 @@
 /* Lerninhalte: Wörter, Lektionen, Spiele, Farben. Reine Daten – ohne Browser nutzbar (auch für Skripte). */
+import { SIGN_UNITS } from "./sign-course.js";
+import { SIGNS } from "./data/signs.js";
 /* Wörter zum Anlaut: [Wort, Bild] – Bild ist ein Emoji oder "img:<Sticker-ID>" (Motiv aus den Malbüchern);
    bei Lauten aus mehreren Buchstaben (SCH, EI, AU) steht der Laut als drittes Feld */
 export const WORDS=[
@@ -70,8 +72,14 @@ export const LESSONS=[
 LESSONS.forEach(x=>{if(!x.syl)return;x.words=x.words.map(([s,e])=>({segs:s.split("-"),w:s.replace(/-/g,""),e}));
  if(!x.cv)x.sylls=[...new Set(x.words.flatMap(w=>w.segs.map(s=>s.toUpperCase())))];
  x.games=["silben","hoeren","bauen"]});
+/* Gebärden-Kurs (DGS): Einheiten mit Videos; Wörter ohne frei lizenziertes Video fallen weg */
+LESSONS.push(...SIGN_UNITS.map(u=>({id:u.id,t:u.t,sign:true,icon:u.i,show:u.i,games:["kennen","deuten","zeigen"],
+ words:u.words.filter(([w])=>SIGNS[w]).map(([w,e])=>({w,e}))})).filter(u=>u.words.length>=3));
 LESSONS.forEach(x=>{if(!x.games)x.games=["entdecken","anlaut","wortbild"]});
 export const GAMES={
+ kennen:{t:"Gebärden kennenlernen",d:"Gebärde ansehen, auch in Zeitlupe"},
+ deuten:{t:"Was bedeutet das?",d:"Gebärde ansehen und das passende Bild finden"},
+ zeigen:{t:"Welche Gebärde?",d:"Zum Wort die passende Gebärde finden"},
  satzlesen:{t:"Sätze lesen",d:"Sätze ansehen, hören und mitlesen"},
  satzbild:{t:"Satz und Bild",d:"Den Satz lesen und das passende Bild finden"},
  luecke:{t:"Lückensatz",d:"Welches Wort fehlt im Satz?"},
