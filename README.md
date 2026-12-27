@@ -72,6 +72,12 @@ Hinweis: Mit dem kostenlosen ElevenLabs-Tarif erzeugte Clips sind nicht für kom
 Nutzung lizenziert. Vor dem Verkauf mit einem bezahlten Tarif neu erzeugen
 (Clips löschen und den Workflow erneut starten).
 
+## Gebärden
+
+Gebärden-Kurs (DGS) in `src/sign-course.js`, Videos in `public/assets/signs/` mit Urheber und Lizenz in
+`src/data/signs.js`. Neue Wörter im Kurs eintragen, dann `node scripts/fetch-signs.mjs` (braucht ffmpeg):
+holt nur Videos mit kommerziell nutzbarer Lizenz von SignDict.org und verkleinert sie.
+
 ## Store-Apps (Android, iOS)
 
 `android/` und `ios/` sind Capacitor-Projekte aus derselben Web-App. Nach Änderungen:

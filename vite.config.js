@@ -12,7 +12,7 @@ export default defineConfig({
       injectRegister: false, /* Registrierung in main.js – nicht in der Store-App */
       manifest: false,
       workbox: {
-        globPatterns: ["**/*.{js,css,html,woff,woff2,png,svg,mp3,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,woff,woff2,png,jpg,svg,mp3,mp4,webmanifest}"],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         cleanupOutdatedCaches: true,
       },

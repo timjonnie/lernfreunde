@@ -419,3 +419,44 @@ ul.weak{margin:0;padding-left:1.2em;display:grid;gap:4px}
 
 /* Store-App: Drucken gibt es dort nicht */
 body[data-native="1"] #print,body[data-native="1"] [data-pm],body[data-native="1"] [data-pk]{display:none!important}
+
+/* ---------- Gebärden ---------- */
+.worlds{grid-template-columns:repeat(auto-fit,minmax(min(170px,45%),1fr))}
+.w-gebaerden{--c:#00838F}
+.svid{display:block;border-radius:14px;background:#000;object-fit:cover;aspect-ratio:16/9;width:100%}
+.svid.big{width:min(100%,560px);max-height:42dvh;object-fit:contain}
+.signpage{flex-direction:row;gap:28px}
+.sside{display:flex;flex-direction:column;align-items:center;gap:8px}
+@media (max-width:760px){.signpage{flex-direction:column;gap:12px}}
+.credit{margin:0;text-align:center;font-size:.72em;color:var(--muted)}
+.sinline{width:clamp(140px,22vw,220px)}
+.sinline .svid{border:3px solid var(--line)}
+.swatch{display:inline-block;width:1em;height:1em;border-radius:50%;background:var(--sw);border:4px solid var(--fg);box-sizing:border-box;vertical-align:middle}
+.schoice{flex-direction:column;gap:6px}
+.schoice .spic{font-size:.75em;line-height:1}
+.schoice .sword{font-size:.38em;font-family:var(--font-learn)}
+.vchoice{padding:8px}
+.vchoice .svid{height:100%;max-height:100%}
+.sthumb{width:min(100%,220px);border-radius:12px;display:block}
+/* Kopf: Tages-Serie, Tagesziel, gelernte Gebärden */
+.shead{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sstat{display:flex;align-items:center;gap:10px;background:var(--surface);border:3px solid var(--line);border-radius:18px;padding:10px 14px;min-width:0}
+.sstat b{font-size:1.4em;font-variant-numeric:tabular-nums}
+.sstat span:last-child{color:var(--muted);font-size:.85em;line-height:1.15}
+.sstat .sic{font-size:1.8em;line-height:1;filter:grayscale(1);opacity:.5}
+.sstat.hot .sic,.sstat:last-child .sic{filter:none;opacity:1}
+.goal{width:34px;height:34px;border-radius:50%;flex-shrink:0;background:conic-gradient(var(--good) calc(var(--g)*360deg),var(--line) 0);-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
+@media (max-width:620px){.shead{grid-template-columns:minmax(0,1fr)}.sstat{padding:8px 12px}}
+/* Lernpfad */
+.spath{gap:6px;align-items:center;padding:8px 0 24px}
+.srow{display:flex;align-items:center;gap:16px;transform:translateX(calc(var(--off)*clamp(24px,7vw,72px)));width:min(100%,460px)}
+.snode{width:96px;height:96px;min-height:0;border-radius:50%;padding:0;display:grid;place-items:center;flex-shrink:0;border-width:4px;border-color:color-mix(in srgb,var(--c) 45%,var(--line));box-shadow:0 6px 0 color-mix(in srgb,var(--c) 30%,var(--line))}
+.snode .sicon{font-size:2.6em;line-height:1}
+.snode.done{background:color-mix(in srgb,var(--good) 12%,var(--surface));border-color:var(--good);box-shadow:0 6px 0 color-mix(in srgb,var(--good) 45%,var(--line))}
+.snode.current{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--surface));animation:none}
+@media (prefers-reduced-motion:no-preference){body:not([data-calm="1"]) .snode.current{animation:pulse 1.8s ease-in-out infinite}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.snode.locked{opacity:.5;cursor:not-allowed}
+.slabel{display:flex;flex-direction:column;gap:2px;min-width:0}
+.slabel b{font-family:var(--font-learn);font-size:1.2em}
+@media (max-width:620px){.srow{transform:translateX(calc(var(--off)*14px))}.snode{width:80px;height:80px}}

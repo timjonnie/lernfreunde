@@ -9,6 +9,7 @@ import "@fontsource/lexend/700.css";
 import { VOICE as VOICE_CLIPS } from "./data/voice.js";
 import { MOTIFS as MOTIF_LIST } from "./data/motifs.js";
 import { CRAFTS } from "./data/crafts.js";
+import { SIGNS } from "./data/signs.js";
 import { Capacitor } from "@capacitor/core";
 import { TextToSpeech } from "@capacitor-community/text-to-speech";
 import { App as NativeApp } from "@capacitor/app";
@@ -24,7 +25,7 @@ const learnedSylls=L=>{const i=LESSONS.indexOf(L);return [...new Set(LESSONS.sli
 /* ---------- Speicher ---------- */
 const clone=x=>JSON.parse(JSON.stringify(x));
 const NATIVE=Capacitor.isNativePlatform();
-const DEF={subject:"lesen",name:"",face:"🦊",mode:"touch",scanMs:2000,dwellMs:1500,scanSpeak:true,choices:3,caps:true,laut:true,size:"normal",hc:false,calm:false,tts:true,rate:0.9,autoRead:true,sequential:false,prog:{},log:[],paint:{},gallery:[],craft:{},stickers:[],rewarded:{}};
+const DEF={subject:"lesen",name:"",face:"🦊",mode:"touch",scanMs:2000,dwellMs:1500,scanSpeak:true,choices:3,caps:true,laut:true,gebaerden:true,signDays:{},size:"normal",hc:false,calm:false,tts:true,rate:0.9,autoRead:true,sequential:false,prog:{},log:[],paint:{},gallery:[],craft:{},stickers:[],rewarded:{}};
 const FACES=["🦊","🐻","🐼","🐸","🦉","🐢","🐙","🦄"];
 let S={profiles:[],cur:null};
 function load(){try{const r=localStorage.getItem("lernfreunde.v1");if(r)S=JSON.parse(r)}catch(e){}
@@ -44,7 +45,7 @@ function save(){try{localStorage.setItem("lernfreunde.v1",JSON.stringify(S))}cat
 
 /* ---------- Konto und Abgleich (Firebase, wird nach dem Start nachgeladen) ---------- */
 /* Was ein Profil in der Datenbank speichert; gemalte Bilder (gallery, paint) bleiben auf dem Gerät */
-const SYNC_KEYS=["name","face","subject","mode","scanMs","dwellMs","scanSpeak","choices","caps","laut","size","hc","calm","tts","rate","autoRead","sequential","letters","prog","log","craft","stickers","rewarded","items","stickerInit"];
+const SYNC_KEYS=["name","face","subject","mode","scanMs","dwellMs","scanSpeak","choices","caps","laut","gebaerden","signDays","size","hc","calm","tts","rate","autoRead","sequential","letters","prog","log","craft","stickers","rewarded","items","stickerInit"];
 let CLOUD=null,ACC=null,SYNC="",pushT=null,acctMsg="",acctDelArm=false;const pushed={};
 const syncData=p=>{const d={};SYNC_KEYS.forEach(k=>{if(p[k]!==undefined)d[k]=p[k]});return d};
 /* Zusammenführen zweier Stände desselben Profils: Fortschritt, Lernstand und Sticker gehen nie verloren,
@@ -190,35 +191,36 @@ function home(){S.cur=null;window.speechSynthesis?.cancel();
 /* ---------- Lektionen ---------- */
 const lp=(p,L)=>p.prog[L.id]||{};
 const doneCount=(p,L)=>{const g=lp(p,L),[a,b,c]=L.games;return (g[a]?1:0)+((g[b]||0)>=3?1:0)+((g[c]||0)>=3?1:0)};
-const subj=x=>x.num||x.calc?"zahlen":"lesen";
+const subj=x=>x.sign?"gebaerden":x.num||x.calc?"zahlen":"lesen";
 const isOpen=(p,i)=>{if(!p.sequential)return true;const x=LESSONS[i],prev=LESSONS.slice(0,i).reverse().find(y=>subj(y)===subj(x));return !prev||doneCount(p,prev)===3};
 const fmtL1=l=>P().caps?l:l.length>1?capL(l):l+l.toLowerCase();
 const CHAPTERS=[{i:"🔤",t:"Buchstaben",d:"Laute hören und Buchstaben erkennen",s:"lesen"},{i:"🧩",t:"Silben",d:"Silben lesen und Wörter bauen",s:"lesen"},
  {i:"🔢",t:"Zahlen",d:"Zahlen bis 100 sehen, hören und erkennen",s:"zahlen"},{i:"➕",t:"Rechnen",d:"Plus, Minus und Mal – Schritt für Schritt erklärt",s:"zahlen"},
- {i:"💬",t:"Sätze",d:"Erste Sätze lesen und verstehen",s:"lesen"}];
-const chOf=x=>x.sent?4:x.syl?1:x.num?2:x.calc?3:0;
+ {i:"💬",t:"Sätze",d:"Erste Sätze lesen und verstehen",s:"lesen"},
+ {i:"🤟",t:"Gebärden",d:"Deutsche Gebärdensprache lernen",s:"gebaerden"}];
+const chOf=x=>x.sign?5:x.sent?4:x.syl?1:x.num?2:x.calc?3:0;
 const lno=x=>LESSONS.filter(y=>chOf(y)===chOf(x)).indexOf(x)+1;
 const lname=x=>`${CHAPTERS[chOf(x)].t} · Lektion ${lno(x)}`;
-const lglyph=x=>x.sent?fmtS(x.show):x.num||x.calc?x.show:x.syl?fmtSyl(x.show):x.review?(P().caps?"A – Z":"Aa – Zz"):x.ls.map(fmtL1).join(" ");
+const lglyph=x=>x.sign?x.icon:x.sent?fmtS(x.show):x.num||x.calc?x.show:x.syl?fmtSyl(x.show):x.review?(P().caps?"A – Z":"Aa – Zz"):x.ls.map(fmtL1).join(" ");
 const starSvg=(on,k=0)=>`<svg viewBox="0 0 24 24" aria-hidden="true" style="animation-delay:${k*.12}s"><path class="${on?"on":"off"}" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>`;
 const nextLesson=p=>LESSONS.find((x,i)=>subj(x)===p.subject&&isOpen(p,i)&&doneCount(p,x)<3);
 let L=null;
 /* ---------- Kinder-Navigation: Start → Was machen wir heute? → Fach → Lektion → Übung ---------- */
-const WORLDS=[{k:"lesen",i:"📖",t:"Lesen"},{k:"zahlen",i:"🔢",t:"Rechnen"},{k:"malen",i:"🎨",t:"Malen"},{k:"basteln",i:"✂️",t:"Basteln"}];
+const WORLDS=[{k:"lesen",i:"📖",t:"Lesen"},{k:"zahlen",i:"🔢",t:"Rechnen"},{k:"malen",i:"🎨",t:"Malen"},{k:"basteln",i:"✂️",t:"Basteln"},{k:"gebaerden",i:"🤟",t:"Gebärden"}];
 /* Kopfleiste für alle Kinder-Seiten: großer Zurück-Knopf, Titel, Sticker-Album */
 const kidBar=(back,backSay,title,album=true)=>`<div class="bar kidbar">${T("backbtn",backSay,`<span aria-hidden="true">◀</span> Zurück`,`id="${back}"`)}<div class="grow"><h1 class="hi">${title}</h1></div>${album?albumBtn(P()):""}</div>`;
 const stepDone=(p,x,k)=>{const g=lp(p,x);return k===x.games[0]?!!g[k]:(g[k]||0)>=3};
 const nextStep=(p,x)=>x.games.find(k=>!stepDone(p,x,k))||x.games[0];
 /* nächste Übung für den großen Weiter-Knopf */
-function nextUp(p,subject){const s=subject==="zahlen"?"zahlen":"lesen";const x=LESSONS.find((y,i)=>subj(y)===s&&isOpen(p,i)&&doneCount(p,y)<3);return x?{x,k:nextStep(p,x)}:null}
+function nextUp(p,subject){const s=subject==="zahlen"||subject==="gebaerden"?subject:"lesen";const x=LESSONS.find((y,i)=>subj(y)===s&&isOpen(p,i)&&doneCount(p,y)<3);return x?{x,k:nextStep(p,x)}:null}
 function goNext(n){const p=P();p.subject=subj(n.x);save();L=n.x;start(n.k)}
-const weiterBtn=n=>n?T("primary weiter",`Weiter: ${CHAPTERS[chOf(n.x)].t}`,`<span class="wplay" aria-hidden="true">▶</span><span class="wtxt"><b>Weiter</b><span>${CHAPTERS[chOf(n.x)].i} ${CHAPTERS[chOf(n.x)].t} · <span class="wgl">${lglyph(n.x)}</span></span></span>`,'id="weiter"'):"";
+const weiterBtn=n=>n?T("primary weiter",`Weiter: ${CHAPTERS[chOf(n.x)].t}`,`<span class="wplay" aria-hidden="true">▶</span><span class="wtxt"><b>Weiter</b><span>${n.x.sign?`${n.x.icon} ${esc(n.x.t)}`:`${CHAPTERS[chOf(n.x)].i} ${CHAPTERS[chOf(n.x)].t} · <span class="wgl">${lglyph(n.x)}</span>`}</span></span>`,'id="weiter"'):"";
 function world(){G=null;L=null;const p=P();const n=nextUp(p,p.subject);
  const stars=s=>LESSONS.filter(x=>subj(x)===s).reduce((a,x)=>a+doneCount(p,x),0);
  view(`${kidBar("home","Zurück zur Startseite",`${p.face} ${esc(p.name)}`)}
  <section class="greet small">${dino()}<div class="bubble"><h1>Was machen wir heute?</h1></div></section>
  ${weiterBtn(n)}
- <div class="worlds">${WORLDS.map(w=>T(`world w-${w.k}`,w.t,`<span class="wi" aria-hidden="true">${w.i}</span><b>${w.t}</b>${w.k==="lesen"||w.k==="zahlen"?`<span class="kstars">${starSvg(true)}<b>${stars(w.k)}</b></span>`:""}`,`data-w="${w.k}"`)).join("")}</div>`,true);
+ <div class="worlds">${WORLDS.map(w=>T(`world w-${w.k}`,w.t,`<span class="wi" aria-hidden="true">${w.i}</span><b>${w.t}</b>${w.k==="lesen"||w.k==="zahlen"||w.k==="gebaerden"?`<span class="kstars">${starSvg(true)}<b>${stars(w.k)}</b></span>`:""}`,`data-w="${w.k}"`)).join("")}</div>`,true);
  Speech.say(`Hallo ${p.name}! Was machen wir heute?`);Input.refresh();
  bind("home",home);bind("album",()=>album(world));bind("weiter",()=>goNext(n));
  app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{p.subject=b.dataset.w;save();menu()})}
@@ -233,8 +235,8 @@ function menu(){G=null;const p=P();L=null;if(p.subject==="malen")return malMenu(
    `<span class="ltg" aria-hidden="true">${st==="locked"?"🔒":lglyph(x)}</span><span class="lstars" aria-label="${d} von 3 Sternen">${[0,1,2].map(k=>starSvg(k<d)).join("")}</span><span class="ltt">${x.t}</span>`,
    `data-i="${i}" ${o?"":"disabled"}`)}).join("")}</div></section>`};
  view(`${kidBar("back","Zurück",`${w.i} ${w.t}`)}
- ${weiterBtn(n)}
- <div class="chapters">${CHAPTERS.map(chapter).join("")}</div>`,true);
+ ${p.subject==="gebaerden"?signHead(p):""}${weiterBtn(n)}
+ <div class="chapters">${p.subject==="gebaerden"?signPath(p,n):CHAPTERS.map(chapter).join("")}</div>`,true);
  Speech.say(`${w.t}. Welche Lektion möchtest du machen?`);Input.refresh();
  bind("back",world);bind("album",()=>album(menu));bind("weiter",()=>goNext(n));
  app.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{L=LESSONS[+b.dataset.i];lesson()})}
@@ -244,6 +246,7 @@ function lesson(){G=null;const p=P(),g=lp(p,L),ci=chOf(L);
  const ok=k=>k===L.games[0]?!!g[k]:(g[k]||0)>=3;const nextStep=L.games.find(k=>!ok(k));
  let glyph;if(L.num){glyph={zentdecken:String(L.range[0]+3),wieviele:"●●●",zhoeren:"👂"}}
  else if(L.calc){glyph={sogehts:"💡",bildrechnen:L.show.replace(/\d+/g,m=>"●".repeat(Math.min(+m,3))),rechnen:L.show+" = ?"}}
+ else if(L.sign){const w0=L.words[0];glyph={kennen:SIGNS[w0.w]?`<img class="sthumb" src="${SIGNS[w0.w].thumb}" alt="">`:"👀",deuten:"❓",zeigen:signPic(w0.e)}}
  else if(L.sent){glyph={satzlesen:"📖",satzbild:L.items[0].e,luecke:"…?"}}
  else if(L.syl){glyph={silben:fmtSyl(L.sylls[0]),hoeren:"👂",bauen:L.words[0].e}}
  else{const w0=WORDS.find(w=>w.l===L.ls[0]);glyph={entdecken:fmtL(L.ls[0]),anlaut:emo(w0.e),wortbild:fmt(w0.w)}}
@@ -257,7 +260,7 @@ function lesson(){G=null;const p=P(),g=lp(p,L),ci=chOf(L);
 
 /* ---------- Spiele ---------- */
 let G=null;
-function start(type){if(L.sent)return startSent(type);if(L.syl)return startSyl(type);if(L.num)return startNum(type);if(L.calc)return startCalc(type);const ws=WORDS.filter(x=>L.ls.includes(x.l));
+function start(type){if(L.sign)return startSign(type);if(L.sent)return startSent(type);if(L.syl)return startSyl(type);if(L.num)return startNum(type);if(L.calc)return startCalc(type);const ws=WORDS.filter(x=>L.ls.includes(x.l));
  if(type==="entdecken"){G={type,pages:L.ls.flatMap(l=>WORDS.filter(w=>w.l===l).slice(0,L.review?1:2)),i:0};return discover()}
  let tasks=shuffle(L.ls).map(l=>shuffle(ws.filter(w=>w.l===l))[0]).slice(0,ROUND);
  const rest=shuffle(ws.filter(w=>!tasks.includes(w)));while(tasks.length<ROUND)tasks.push(rest.pop()||shuffle(ws)[0]);
@@ -267,7 +270,7 @@ const topbar=(mid,again=true)=>`<div class="bar">${T("","Zurück zur Lektion","�
 
 function discover(){const w=G.pages[G.i],l=w.l,word=fmt(w.w),text=`${sayL(l,P().laut)} wie ${w.w}.`;
  view(`${topbar(dotsN(G.pages.length,G.i),false)}
- <div class="stage"><div class="prompt" style="flex:1"><div class="letter">${fmtL(l)}</div><div class="pic" aria-hidden="true">${emo(w.e)}</div>
+ <div class="stage"><div class="prompt" style="flex:1"><div class="letter">${fmtL(l)}</div><div class="pic" aria-hidden="true">${emo(w.e)}</div>${signInline(w.w)}
  <div class="word"><span class="first">${word.slice(0,l.length)}</span>${word.slice(l.length)}</div></div>
  <div class="navrow">${T("","Zurück","◀ Zurück",`id="prev" ${G.i===0?"disabled":""}`)}${T("primary","Hören","🔊 Hören",'id="hear"')}${T("","Weiter","Weiter ▶",'id="next"')}</div></div>`,true);
  Speech.say(text);Input.refresh();
@@ -305,7 +308,7 @@ function task(){const p=P(),t=G.tasks[G.i];G.wrong=0;const n=Math.min(p.choices,
 function finish(){const p=P(),pr=(p.prog[L.id]=p.prog[L.id]||{});pr[G.type]=Math.max(pr[G.type]||0,G.ok);
  p.log.push({g:G.type,l:L.id,ok:G.ok,n:G.tasks.length,ts:Date.now()});p.log=p.log.slice(-30);save();
  result(G.ok,G.tasks.length,G.ok>=G.tasks.length-1?"Super gemacht!":"Gut geübt!")}
-function result(ok,n,title){const p=P(),i=LESSONS.indexOf(L),complete=doneCount(p,L)===3,rew=complete&&L.ls?L.ls.map(l=>MOTIFS.find(m=>m.l===l)).find(Boolean):null,next=LESSONS.slice(i+1).find(x=>subj(x)===subj(L));
+function result(ok,n,title){if(L&&L.sign)signTick(P());const p=P(),i=LESSONS.indexOf(L),complete=doneCount(p,L)===3,rew=complete&&L.ls?L.ls.map(l=>MOTIFS.find(m=>m.l===l)).find(Boolean):null,next=LESSONS.slice(i+1).find(x=>subj(x)===subj(L));
  if(complete)title=`Lektion ${lno(L)} geschafft!`;
  const got=complete?giveSticker(p,"l:"+L.id,lessonPrefer(L)):null;
  const st=Math.max(1,Math.round(ok/n*5));const star=(on,k)=>`<svg viewBox="0 0 24 24" aria-hidden="true" style="animation-delay:${k*.12}s"><path class="${on?"on":"off"}" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>`;
@@ -374,6 +377,63 @@ function taskSent(){const p=P(),x=G.tasks[G.i];G.wrong=0;const n=Math.min(p.choi
   else{G.wrong++;b.classList.add("wrong");b.disabled=true;fb.className="feedback no";fb.textContent="Noch nicht. Versuch es nochmal.";Input.pause(true);
    await Speech.say("Noch nicht. Versuch es nochmal.");Input.pause(false);Input.refresh()}})}
 
+/* ---------- Gebärden (DGS): Kurs mit Einheiten wie bei einem Sprachkurs ---------- */
+const signVid=(w,cls="",extra="")=>{const s=SIGNS[w];return s?`<video class="svid ${cls}" src="${s.file}" poster="${s.thumb}" muted loop autoplay playsinline preload="auto" aria-hidden="true" ${extra}></video>`:""};
+const signPic=e=>e.startsWith("color:")?`<span class="swatch" style="--sw:${e.slice(6)}"></span>`:emo(e);
+/* kleine Gebärde neben dem Bild in den Lese-Übungen (abschaltbar im Erwachsenenbereich) */
+const signInline=w=>P().gebaerden&&SIGNS[w]?`<div class="sinline">${signVid(w)}</div>`:"";
+const today=()=>new Date().toISOString().slice(0,10);
+const SIGN_GOAL=3;
+/* Tages-Serie: jede geschaffte Übung zählt für heute */
+function signTick(p){const d=today();p.signDays=p.signDays||{};p.signDays[d]=(p.signDays[d]||0)+1;
+ p.signDays=Object.fromEntries(Object.keys(p.signDays).sort().slice(-60).map(k=>[k,p.signDays[k]]));save()}
+function signStreak(p){const days=p.signDays||{},d=new Date();let n=0;if(!days[today()])d.setDate(d.getDate()-1);
+ while(days[d.toISOString().slice(0,10)]){n++;d.setDate(d.getDate()-1)}return n}
+function signHead(p){const t=(p.signDays||{})[today()]||0,s=signStreak(p),units=LESSONS.filter(x=>x.sign),
+  learned=units.filter(x=>stepDone(p,x,"kennen")).reduce((a,x)=>a+x.words.length,0),all=units.reduce((a,x)=>a+x.words.length,0);
+ return `<div class="shead"><div class="sstat${s?" hot":""}"><span class="sic" aria-hidden="true">🔥</span><b>${s}</b><span>${s===1?"Tag":"Tage"} in Folge</span></div>
+ <div class="sstat"><span class="goal" style="--g:${Math.min(1,t/SIGN_GOAL)}" aria-hidden="true"></span><b>${Math.min(t,SIGN_GOAL)} / ${SIGN_GOAL}</b><span>Tagesziel</span></div>
+ <div class="sstat"><span class="sic" aria-hidden="true">🤟</span><b>${learned} / ${all}</b><span>Gebärden</span></div></div>`}
+/* Lernpfad: Einheiten als große Kreise im Zickzack */
+function signPath(p,n){const us=LESSONS.filter(x=>x.sign);
+ return `<section class="chapter c6 spath" aria-label="Gebärden-Kurs">${us.map((x,k)=>{const i=LESSONS.indexOf(x),d=doneCount(p,x),o=isOpen(p,i),cur=n&&x===n.x;
+  const st=d===3?"done":!o?"locked":cur?"current":"open";
+  return `<div class="srow" style="--off:${[0,1,2,1,0,-1,-2,-1].at(k%8)}">${T(`snode ${st}`,`Einheit ${k+1}: ${x.t}${o?"":", noch gesperrt"}`,`<span class="sicon" aria-hidden="true">${st==="locked"?"🔒":x.icon}</span>`,`data-i="${i}" ${o?"":"disabled"}`)}
+  <div class="slabel"><b>${esc(x.t)}</b><span class="lstars" aria-label="${d} von 3 Sternen">${[0,1,2].map(j=>starSvg(j<d)).join("")}</span>${cur?'<span class="chip">Hier geht es weiter</span>':""}</div></div>`}).join("")}</section>`}
+/* falsche Antworten: erst aus der Einheit, dann aus den anderen Einheiten */
+function signOthers(x,n){const pool=shuffle(L.words.filter(y=>y.w!==x.w));
+ if(pool.length<n)pool.push(...shuffle(LESSONS.filter(u=>u.sign&&u!==L).flatMap(u=>u.words).filter(y=>y.w!==x.w&&!pool.some(z=>z.w===y.w))));
+ return pool.slice(0,n)}
+function startSign(type){const ws=L.words.filter(w=>SIGNS[w.w]);
+ if(type==="kennen"){G={type,pages:ws,i:0,slow:false};return signLearn()}
+ const tasks=shuffle(ws).slice(0,ROUND);while(tasks.length<ROUND)tasks.push(shuffle(ws)[0]);
+ G={type,tasks,i:0,ok:0,wrong:0};signTask()}
+function signLearn(){const x=G.pages[G.i],s=SIGNS[x.w];
+ view(`${topbar(dotsN(G.pages.length,G.i),false)}
+ <div class="stage"><div class="prompt signpage" style="flex:1">${signVid(x.w,"big",'id="sv"')}
+ <div class="sside"><div class="pic" aria-hidden="true">${signPic(x.e)}</div><div class="word">${esc(fmtS(x.w))}</div></div></div>
+ <p class="credit">Video: ${esc(s.author.replace(/ - dgs\.wikisign\.org$/,""))} · ${esc(s.by)} · CC ${esc(s.license.split("/")[0].toUpperCase())}</p>
+ <div class="navrow">${T("","Zurück","◀ Zurück",`id="prev" ${G.i===0?"disabled":""}`)}${T("primary",G.slow?"Normal schnell":"Langsam",G.slow?"🐇 Normal":"🐢 Langsam",'id="slow"')}${T("","Weiter","Weiter ▶",'id="next"')}</div></div>`,true);
+ const v=document.getElementById("sv");if(v)v.playbackRate=G.slow?0.5:1;
+ Speech.say(`${x.w}.`);Input.refresh();
+ bind("back",lesson);bind("slow",()=>{G.slow=!G.slow;signLearn()});bind("prev",()=>{G.i=Math.max(0,G.i-1);signLearn()});
+ bind("next",()=>{if(G.i<G.pages.length-1){G.i++;signLearn()}else{const p=P();(p.prog[L.id]=p.prog[L.id]||{}).kennen=1;save();result(1,1,"Du hast alle Gebärden angeschaut!")}})}
+function signTask(){const p=P(),x=G.tasks[G.i];G.wrong=0;const n=Math.min(p.choices,4),opts=shuffle([x,...signOthers(x,n-1)]);let prompt,say,choices;
+ if(G.type==="deuten"){prompt=`${signVid(x.w,"big",'id="sv"')}<p class="ask">Was bedeutet die Gebärde?</p>`;say="Was bedeutet die Gebärde?";
+  choices=opts.map(o=>T("choice pict schoice",o.w,`<span class="spic">${signPic(o.e)}</span><span class="sword">${esc(fmtS(o.w))}</span>`,`data-v="${esc(o.w)}" aria-label="${esc(o.w)}"`))}
+ else{prompt=`<div class="pic" aria-hidden="true">${signPic(x.e)}</div><div><div class="word">${esc(fmtS(x.w))}</div><p class="ask" style="margin-inline:auto">Welche Gebärde passt?</p></div>`;say=`${x.w}. Welche Gebärde passt?`;
+  choices=opts.map((o,k)=>T("choice vchoice",`Gebärde ${k+1}`,signVid(o.w),`data-v="${esc(o.w)}" aria-label="Gebärde ${k+1}"`))}
+ view(`${topbar(dotsN(G.tasks.length,G.i))}<div class="stage"><div class="prompt">${prompt}</div>
+ <div class="choices" style="--n:${n}">${choices.join("")}</div><div class="feedback" id="fb"></div></div>`,true);
+ Speech.say(say);Input.refresh();
+ bind("back",lesson);bind("again",()=>{Speech.say(say);const v=document.getElementById("sv");if(v){v.currentTime=0;v.play().catch(()=>{})}Input.refresh()});
+ app.querySelectorAll(".choice").forEach(b=>b.onclick=async()=>{const myG=G;const fb=document.getElementById("fb");
+  if(b.dataset.v===x.w){Input.pause(true);b.classList.add("right");track("G:"+x.w,!G.wrong);if(!G.wrong)G.ok++;app.querySelectorAll(".choice").forEach(y=>y.disabled=true);
+   const msg=PRAISE[Math.random()*PRAISE.length|0];fb.className="feedback ok";fb.textContent=`${msg} ${x.w}`;
+   await Speech.say(`${msg} ${x.w}.`);await wait(700);if(G!==myG)return;G.i++;G.i<G.tasks.length?signTask():finish()}
+  else{G.wrong++;b.classList.add("wrong");b.disabled=true;fb.className="feedback no";fb.textContent="Noch nicht. Schau nochmal genau.";Input.pause(true);
+   await Speech.say(G.type==="deuten"?`Das ist ${b.dataset.v}. Schau nochmal genau.`:"Noch nicht. Schau nochmal genau.");Input.pause(false);Input.refresh()}})}
+
 /* ---------- Silben-Spiele ---------- */
 const fmtSyl=s=>P().caps?s.toUpperCase():s.split(" ").map(t=>t[0].toUpperCase()+t.slice(1).toLowerCase()).join(" ");
 const fmtSeg=s=>P().caps?s.toUpperCase():s;
@@ -396,7 +456,7 @@ function startSyl(type){const p=P();
 function discoverSyl(){const pg=G.pages[G.i];let html;
  if(pg.s){const c=pg.s[0],v=pg.s.slice(1);
   html=`<div class="cv"><span>${fmtSeg(c)}</span><span class="plus">+</span><span>${optSyl(v)}</span><span class="plus">=</span><span class="word"><span class="syl s0">${fmtSyl(pg.s)}</span></span></div>`}
- else html=`<div class="pic" aria-hidden="true">${pg.w.e}</div><div class="word">${arcs(pg.w.segs)}</div>`;
+ else html=`<div class="pic" aria-hidden="true">${pg.w.e}</div>${signInline(pg.w.w)}<div class="word">${arcs(pg.w.segs)}</div>`;
  view(`${topbar(dotsN(G.pages.length,G.i),false)}
  <div class="stage"><div class="prompt" style="flex:1">${html}</div>
  <div class="navrow">${T("","Zurück","◀ Zurück",`id="prev" ${G.i===0?"disabled":""}`)}${T("primary","Hören","🔊 Hören",'id="hear"')}${T("","Weiter","Weiter ▶",'id="next"')}</div></div>`,true);
@@ -762,7 +822,7 @@ function printPages(srcs){let pr=document.getElementById("print-area");if(!pr){p
 let editId=null,delArm=false;
 function adult(){S.cur=null;editId=editId&&S.profiles.find(p=>p.id===editId)?editId:S.profiles[0]?.id;delArm=false;renderAdult()}
 let adultTab="stand";
-const names={entdecken:"Entdecken",anlaut:"Anlaut",wortbild:"Wort & Bild",silben:"Silben entdecken",hoeren:"Silbe hören",bauen:"Wörter bauen",zentdecken:"Zahlen entdecken",wieviele:"Wie viele?",zhoeren:"Zahl hören",sogehts:"So geht's",bildrechnen:"Rechnen mit Bildern",rechnen:"Rechnen",satzlesen:"Sätze lesen",satzbild:"Satz und Bild",luecke:"Lückensatz"};const lnum=id=>{const x=LESSONS.find(y=>y.id===id);return x?lname(x)+" · ":""};
+const names={entdecken:"Entdecken",anlaut:"Anlaut",wortbild:"Wort & Bild",silben:"Silben entdecken",hoeren:"Silbe hören",bauen:"Wörter bauen",zentdecken:"Zahlen entdecken",wieviele:"Wie viele?",zhoeren:"Zahl hören",sogehts:"So geht's",bildrechnen:"Rechnen mit Bildern",rechnen:"Rechnen",satzlesen:"Sätze lesen",satzbild:"Satz und Bild",luecke:"Lückensatz",kennen:"Gebärden kennenlernen",deuten:"Was bedeutet das?",zeigen:"Welche Gebärde?"};const lnum=id=>{const x=LESSONS.find(y=>y.id===id);return x?lname(x)+" · ":""};
 /* Lernstand: was sitzt, was übt das Kind noch? Grundlage sind die erfassten ersten Versuche (track) */
 function lernstand(p){const it=p.items||{};
  const agg=keys=>keys.reduce((a,k)=>{const v=it[k];if(v){a[0]+=v[0];a[1]+=v[1]}return a},[0,0]);
@@ -774,7 +834,7 @@ function lernstand(p){const it=p.items||{};
  const dec=[...Array(10)].map((_,d)=>[d*10,d*10+9]);
  const calcL=LESSONS.filter(x=>x.calc);
  const pretty=k=>{const [t,...r]=k.split(":");const v=r.join(":");
-  return t==="T"?`Satz „${v}“`:t==="B"?`Buchstabe ${v}`:t==="S"?`Silbe ${v}`:t==="W"?`Wort „${v}“`:t==="Z"?`Zahl ${v}`:t==="R"?`Aufgabe ${v.split(":")[1].replace(/([+\-·])/," $1 ").replace("-","−")}`:k};
+  return t==="G"?`Gebärde „${v}“`:t==="T"?`Satz „${v}“`:t==="B"?`Buchstabe ${v}`:t==="S"?`Silbe ${v}`:t==="W"?`Wort „${v}“`:t==="Z"?`Zahl ${v}`:t==="R"?`Aufgabe ${v.split(":")[1].replace(/([+\-·])/," $1 ").replace("-","−")}`:k};
  const weak=Object.entries(it).filter(([,v])=>v[1]>=2&&v[0]/v[1]<.6).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,8);
  const done=LESSONS.filter(x=>doneCount(p,x)===3).length,last=p.log.length?new Date(p.log[p.log.length-1].ts).toLocaleDateString("de-DE"):"–";
  const tile=(v,l)=>`<div class="tile"><b>${v}</b><span>${l}</span></div>`;
@@ -787,6 +847,7 @@ function lernstand(p){const it=p.items||{};
  <section><h2>Zahlen</h2><div class="lchips">${dec.map(([a,b])=>chip(`${a}–${b}`,agg(keysOf("Z:").filter(k=>{const n=+k.slice(2);return n>=a&&n<=b})))).join("")}${chip("100",agg(["Z:100"]))}</div></section>
  <section><h2>Rechnen</h2><div class="lchips">${calcL.map(x=>chip(x.t,agg(keysOf("R:"+x.id+":")))).join("")}</div></section>
 <section><h2>Sätze</h2><div class="lchips">${LESSONS.filter(x=>x.sent).map(x=>chip(x.t,agg(x.items.map(y=>"T:"+sentText(y))))).join("")}</div></section>
+<section><h2>Gebärden</h2><div class="lchips">${LESSONS.filter(x=>x.sign).map(x=>chip(x.t,agg(x.words.map(y=>"G:"+y.w)))).join("")}</div></section>
  ${keysOf("W:").length?`<section><h2>Wörter bauen</h2><div class="lchips">${keysOf("W:").map(k=>chip(k.slice(2),agg([k]),true)).join("")}</div></section>`:""}
  <div class="stats"><b>Lektionen</b><table>${LESSONS.map((x,i)=>{const g=lp(p,x);return `<tr><td>${lname(x)}</td><td>${x.t}</td><td>${"★".repeat(doneCount(p,x))}${"☆".repeat(3-doneCount(p,x))}</td></tr>`}).join("")}</table><b>Zuletzt gespielt</b>${p.log.length?`<table>${p.log.slice(-6).reverse().map(r=>`<tr><td>${new Date(r.ts).toLocaleDateString("de-DE")}</td><td>${lnum(r.l)}${names[r.g]||r.g}</td><td>${r.ok} von ${r.n} beim ersten Versuch</td></tr>`).join("")}</table>`:"<p>Noch keine Runden.</p>"}</div>
  </div>`}
@@ -839,7 +900,9 @@ function renderAdult(){const p=S.profiles.find(x=>x.id===editId);
  <div class="letters">${CR.list.map(c=>`<button type="button" class="plain" data-pk="${c.id}">🖨️ ${c.t}</button>`).join("")}</div>
  <div style="grid-column:1/-1"><button type="button" class="plain danger" id="delpics">${p.gallery&&p.gallery.length?`Gemalte Bilder löschen (${p.gallery.length})`:"Noch keine gemalten Bilder"}</button></div></fieldset>
  <div class="stats books"><b>📚 ${BOOKS.name}</b><p>Alle Ausmalbilder in der App stammen aus diesen Büchern. Zum Ausdrucken und Weitermalen auf Papier:</p>
- <ul>${BOOKS.list.map(bk=>`<li><b>„${bk.t}“</b> – ${bk.d}</li>`).join("")}</ul></div></form>`:`<form class="settings" id="f">
+ <ul>${BOOKS.list.map(bk=>`<li><b>„${bk.t}“</b> – ${bk.d}</li>`).join("")}</ul></div>
+ <div class="stats books"><b>🤟 Gebärden-Videos</b><p>Deutsche Gebärdensprache (DGS) aus dem offenen Wörterbuch SignDict.org. Urheber und Lizenz je Gebärde:</p>
+ <ul>${Object.entries(SIGNS).map(([w,s])=>`<li>${esc(w)}: ${esc(s.author)} (${esc(s.by)}) – <a href="https://creativecommons.org/licenses/${esc(s.license)}" target="_blank" rel="noopener">CC ${esc(s.license.split("/")[0].toUpperCase())} ${esc(s.license.split("/")[1]||"")}</a> – <a href="${esc(s.source)}" target="_blank" rel="noopener">Quelle</a></li>`).join("")}</ul></div></form>`:`<form class="settings" id="f">
  <fieldset><legend>Kind</legend><label class="f">Name<input type="text" id="name" value="${esc(p.name)}"></label>
  ${sel("face","Symbol",p.face,FACES.map(f=>[f,f]))}</fieldset>
  <fieldset><legend>Bedienung</legend>
@@ -850,7 +913,7 @@ function renderAdult(){const p=S.profiles.find(x=>x.id===editId);
  <fieldset><legend>Aufgaben</legend>
  ${sel("choices","Antworten zur Auswahl",p.choices,[[2,"2"],[3,"3"],[4,"4"]])}
  ${sel("caps","Schrift",p.caps,[[true,"GROSSBUCHSTABEN"],[false,"Groß- und Kleinbuchstaben"]])}
- ${chk("laut","Buchstaben als Laut sprechen („mmm“ statt „em“)",p.laut)}${chk("autoRead","„Wort und Bild“: Wort vorlesen",p.autoRead)}
+ ${chk("laut","Buchstaben als Laut sprechen („mmm“ statt „em“)",p.laut)}${chk("gebaerden","Gebärden zu Wörtern zeigen",p.gebaerden)}${chk("autoRead","„Wort und Bild“: Wort vorlesen",p.autoRead)}
  ${chk("sequential","Lektionen nacheinander freischalten",p.sequential)}</fieldset>
  <fieldset><legend>Darstellung & Ton</legend>
  ${sel("size","Größe",p.size,[["normal","normal"],["gross","groß"],["sehrgross","sehr groß"]])}
